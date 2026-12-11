@@ -1,0 +1,7 @@
+// Star Sweep: players.
+//
+// Each player's best score and round count. The personal-best flow keeps them
+// up to date after every finished run. A flow's writes skip these rules, so
+// this one line means the flow is the only thing that can write here: not
+// the game, not anyone holding its token.
+allow write "only the personal-best flow": false;

@@ -1,0 +1,198 @@
+{
+  "$schema": "https://jsonpad.io/schema/sync-v1.json",
+  "scope": "star-sweep",
+  "lists": {
+    "star-sweep-runs": {
+      "name": "Star Sweep: Runs",
+      "description": "One item per round played, owned by the player. Created when the round starts, finished once when it ends. The leaderboards read this list.",
+      "tags": ["star-sweep"],
+      "indexable": true,
+      "realtime": true,
+      "rulesFile": "rules/runs.rules",
+      "rulesTestsFile": "rules/runs.tests.json",
+      "schema": {
+        "type": "object",
+        "required": ["mode", "status", "player", "seed", "score", "startedAt"],
+        "properties": {
+          "mode": { "enum": ["arcade", "race"] },
+          "roomId": { "type": "string" },
+          "raceKey": { "type": "string" },
+          "status": { "enum": ["playing", "finished"] },
+          "player": { "type": "string", "minLength": 1, "maxLength": 32 },
+          "seed": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+          "score": { "type": "integer", "minimum": 0 },
+          "startedAt": { "type": "string", "format": "date-time" },
+          "finishedAt": { "type": "string", "format": "date-time" }
+        },
+        "additionalProperties": false
+      },
+      "indexes": {
+        "score": {
+          "name": "Score",
+          "description": "For the leaderboards",
+          "pointer": "/score",
+          "valueType": "number",
+          "sorting": true,
+          "filtering": true,
+          "defaultOrderDirection": "desc"
+        },
+        "status": {
+          "name": "Status",
+          "description": "Leaderboards only show finished runs",
+          "pointer": "/status",
+          "valueType": "string",
+          "filtering": true
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Arcade runs and race runs have separate boards",
+          "pointer": "/mode",
+          "valueType": "string",
+          "filtering": true
+        },
+        "room": {
+          "name": "Room",
+          "description": "For a race's results",
+          "pointer": "/roomId",
+          "valueType": "string",
+          "filtering": true
+        },
+        "race-key": {
+          "name": "Race key",
+          "description": "<room id>:<identity id>, so each player has one run per race",
+          "pointer": "/raceKey",
+          "valueType": "string",
+          "alias": true
+        }
+      }
+    },
+    "star-sweep-players": {
+      "name": "Star Sweep: Players",
+      "description": "One item per player: their best score and how many rounds they've played. Only the personal-best flow writes to it.",
+      "tags": ["star-sweep"],
+      "indexable": true,
+      "rulesFile": "rules/players.rules",
+      "rulesTestsFile": "rules/players.tests.json",
+      "schema": {
+        "type": "object",
+        "required": ["identityId", "name", "best", "bestRunId", "runs", "lastRunId", "updatedAt"],
+        "properties": {
+          "identityId": { "type": "string" },
+          "name": { "type": "string" },
+          "best": { "type": "integer", "minimum": 0 },
+          "bestRunId": { "type": "string" },
+          "runs": { "type": "integer", "minimum": 1 },
+          "lastRunId": { "type": "string" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        },
+        "additionalProperties": false
+      },
+      "indexes": {
+        "identity": {
+          "name": "Identity",
+          "description": "A player's item, by their identity id",
+          "pointer": "/identityId",
+          "valueType": "string",
+          "alias": true
+        },
+        "best": {
+          "name": "Best",
+          "description": "For the all-time leaderboard",
+          "pointer": "/best",
+          "valueType": "number",
+          "sorting": true,
+          "defaultOrderDirection": "desc"
+        }
+      }
+    },
+    "star-sweep-rooms": {
+      "name": "Star Sweep: Rooms",
+      "description": "Race lobbies. The host owns the room; others join through the join flow, and the rules let them leave.",
+      "tags": ["star-sweep"],
+      "indexable": true,
+      "realtime": true,
+      "rulesFile": "rules/rooms.rules",
+      "rulesTestsFile": "rules/rooms.tests.json",
+      "schema": {
+        "type": "object",
+        "required": ["name", "host", "hostName", "visibility", "joinCode", "capacity", "players", "status", "seed", "startedAt", "createdAt"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 32 },
+          "host": { "type": "string" },
+          "hostName": { "type": "string" },
+          "visibility": { "enum": ["public", "private"] },
+          "joinCode": {
+            "oneOf": [
+              { "type": "null" },
+              { "type": "string", "pattern": "^[A-Z0-9]{6}$" }
+            ]
+          },
+          "capacity": { "type": "integer", "minimum": 2, "maximum": 4 },
+          "players": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "required": ["id", "name"],
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "status": { "enum": ["open", "started"] },
+          "seed": {
+            "oneOf": [
+              { "type": "null" },
+              { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+            ]
+          },
+          "startedAt": {
+            "oneOf": [
+              { "type": "null" },
+              { "type": "string", "format": "date-time" }
+            ]
+          },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "additionalProperties": false
+      },
+      "indexes": {
+        "status": {
+          "name": "Status",
+          "description": "The lobby lists open rooms",
+          "pointer": "/status",
+          "valueType": "string",
+          "filtering": true
+        },
+        "created": {
+          "name": "Created",
+          "description": "Newest rooms first, and only recent ones",
+          "pointer": "/createdAt",
+          "valueType": "date",
+          "sorting": true,
+          "filtering": true,
+          "defaultOrderDirection": "desc"
+        },
+        "join-code": {
+          "name": "Join code",
+          "description": "Only the host (and you, in the dashboard) can read a private room's code",
+          "pointer": "/joinCode",
+          "valueType": "string",
+          "guard": true
+        }
+      }
+    }
+  },
+  "flows": {
+    "star-sweep-join": {
+      "flowFile": "flows/join.flow.json",
+      "flowTestsFile": "flows/join.tests.json"
+    },
+    "star-sweep-personal-best": {
+      "flowFile": "flows/personal-best.flow.json",
+      "flowTestsFile": "flows/personal-best.tests.json"
+    }
+  }
+}

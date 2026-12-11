@@ -1,0 +1,7 @@
+// What's On: RSVPs.
+//
+// Each RSVP changes how many people are going, and the RSVP and the count
+// have to change together. So RSVPs are only written by the whats-on-rsvp
+// flow, which does both in one go (and whose writes skip these rules). The
+// app's token can still read your own RSVP, with its contact details.
+allow write "only through the RSVP flow": false;

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "name": "star-sweep-personal-best",
+  "description": "After each finished run, keep the player's record up to date: their best score and how many rounds they've played. The players list's rules refuse every write, and a flow's writes skip them, so this flow is the only thing that can change a player's best.",
+  "entry": {
+    "type": "event",
+    "events": ["item.updated"],
+    "lists": ["star-sweep-runs"],
+    "when": "input.item.identityId != null && old.status == \"playing\" && new.status == \"finished\""
+  },
+  "nodes": [
+    {
+      "id": "player",
+      "type": "get-item",
+      "list": "star-sweep-players",
+      "item": "input.item.identityId"
+    },
+    {
+      "id": "first_run",
+      "type": "condition",
+      "when": "steps.player == null"
+    },
+    {
+      "id": "create",
+      "type": "create-item",
+      "list": "star-sweep-players",
+      "data": "{ identityId: input.item.identityId, name: new.player, best: new.score, bestRunId: input.item.id, runs: 1, lastRunId: input.item.id, updatedAt: \"$jsonpad-var:now\" }"
+    },
+    {
+      "id": "not_counted",
+      "type": "condition",
+      "label": "An event can run twice: don't count the same run again",
+      "when": "steps.player.data.lastRunId != input.item.id"
+    },
+    {
+      "id": "update",
+      "type": "update-item",
+      "list": "star-sweep-players",
+      "item": "steps.player.id",
+      "merge": "{ name: new.player, runs: steps.player.data.runs + 1, lastRunId: input.item.id, best: new.score > steps.player.data.best ? new.score : steps.player.data.best, bestRunId: new.score > steps.player.data.best ? input.item.id : steps.player.data.bestRunId, updatedAt: \"$jsonpad-var:now\" }",
+      "ifVersion": "steps.player.version"
+    }
+  ],
+  "edges": [
+    ["player", "first_run"],
+    ["first_run", "create", "true"],
+    ["first_run", "not_counted", "false"],
+    ["not_counted", "update", "true"]
+  ]
+}

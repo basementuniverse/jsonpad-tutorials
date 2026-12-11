@@ -1,0 +1,560 @@
+{
+  "$schema": "https://jsonpad.io/schema/rules-tests-v1.json",
+  "defaults": {
+    "now": "2026-06-01T12:00:00Z"
+  },
+  "identities": {
+    "alice": {
+      "id": "aaaaaaaa-0000-4000-8000-000000000001",
+      "name": "alice",
+      "displayName": "Alice"
+    },
+    "bob": {
+      "id": "bbbbbbbb-0000-4000-8000-000000000002",
+      "name": "bob",
+      "displayName": null
+    },
+    "carol": {
+      "id": "cccccccc-0000-4000-8000-000000000003",
+      "name": "carol",
+      "displayName": "Carol"
+    }
+  },
+  "items": {
+    "star-sweep-rooms": {
+      "r1": {
+        "data": {
+          "name": "Friday race",
+          "host": "aaaaaaaa-0000-4000-8000-000000000001",
+          "hostName": "Alice",
+          "visibility": "public",
+          "joinCode": null,
+          "capacity": 4,
+          "players": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "name": "Alice"
+            },
+            {
+              "id": "bbbbbbbb-0000-4000-8000-000000000002",
+              "name": "bob"
+            }
+          ],
+          "status": "started",
+          "seed": 777,
+          "startedAt": "2026-06-01T11:59:55Z",
+          "createdAt": "2026-06-01T11:50:00Z"
+        }
+      },
+      "r2": {
+        "data": {
+          "name": "Friday race",
+          "host": "aaaaaaaa-0000-4000-8000-000000000001",
+          "hostName": "Alice",
+          "visibility": "public",
+          "joinCode": null,
+          "capacity": 4,
+          "players": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "name": "Alice"
+            },
+            {
+              "id": "bbbbbbbb-0000-4000-8000-000000000002",
+              "name": "bob"
+            }
+          ],
+          "status": "open",
+          "seed": null,
+          "startedAt": null,
+          "createdAt": "2026-06-01T11:50:00Z"
+        }
+      }
+    }
+  },
+  "fixtures": {
+    "arcade": {
+      "mode": "arcade",
+      "status": "playing",
+      "player": "Alice",
+      "seed": 12345,
+      "score": 0,
+      "startedAt": "2026-06-01T12:00:00Z"
+    },
+    "race": {
+      "mode": "race",
+      "roomId": "r1",
+      "raceKey": "r1:aaaaaaaa-0000-4000-8000-000000000001",
+      "status": "playing",
+      "player": "Alice",
+      "seed": 777,
+      "score": 0,
+      "startedAt": "2026-06-01T12:00:00Z"
+    },
+    "playing": {
+      "mode": "arcade",
+      "status": "playing",
+      "player": "Alice",
+      "seed": 12345,
+      "score": 0,
+      "startedAt": "2026-06-01T11:59:00Z"
+    }
+  },
+  "tests": [
+    {
+      "name": "a signed-in player can start an arcade run",
+      "action": "create",
+      "expect": "allow",
+      "identity": "alice",
+      "new": "arcade",
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "nobody can start a run without signing in",
+      "action": "create",
+      "expect": {
+        "fail": "a run's player must be your display name"
+      },
+      "identity": null,
+      "new": "arcade",
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "nobody can start a run in someone else's name",
+      "action": "create",
+      "expect": {
+        "fail": "a run's player must be your display name"
+      },
+      "identity": "alice",
+      "new": {
+        "mode": "arcade",
+        "status": "playing",
+        "player": "Bob",
+        "seed": 12345,
+        "score": 0,
+        "startedAt": "2026-06-01T12:00:00Z"
+      },
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "a player without a display name plays under their name",
+      "action": "create",
+      "expect": "allow",
+      "identity": "bob",
+      "new": {
+        "mode": "arcade",
+        "status": "playing",
+        "player": "bob",
+        "seed": 12345,
+        "score": 0,
+        "startedAt": "2026-06-01T12:00:00Z"
+      },
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "a run can't start with points",
+      "action": "create",
+      "expect": {
+        "fail": "a run starts with status"
+      },
+      "identity": "alice",
+      "new": {
+        "mode": "arcade",
+        "status": "playing",
+        "player": "Alice",
+        "seed": 12345,
+        "score": 100,
+        "startedAt": "2026-06-01T12:00:00Z"
+      },
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "a run can't start finished",
+      "action": "create",
+      "expect": {
+        "fail": "a run starts with status"
+      },
+      "identity": "alice",
+      "new": {
+        "mode": "arcade",
+        "status": "finished",
+        "player": "Alice",
+        "seed": 12345,
+        "score": 0,
+        "startedAt": "2026-06-01T12:00:00Z",
+        "finishedAt": "2026-06-01T12:00:00Z"
+      },
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "a run can't be backdated",
+      "action": "create",
+      "expect": {
+        "fail": "to /startedAt"
+      },
+      "identity": "alice",
+      "new": {
+        "mode": "arcade",
+        "status": "playing",
+        "player": "Alice",
+        "seed": 12345,
+        "score": 0,
+        "startedAt": "2026-06-01T11:00:00Z"
+      },
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "a run is tagged with the season",
+      "action": "create",
+      "expect": {
+        "fail": "tag the run with the current season"
+      },
+      "identity": "alice",
+      "new": "arcade",
+      "newItem": {
+        "tags": []
+      }
+    },
+    {
+      "name": "an arcade run isn't in a room",
+      "action": "create",
+      "expect": {
+        "fail": "an arcade run has no roomId"
+      },
+      "identity": "alice",
+      "new": {
+        "mode": "arcade",
+        "status": "playing",
+        "player": "Alice",
+        "seed": 12345,
+        "score": 0,
+        "startedAt": "2026-06-01T12:00:00Z",
+        "roomId": "r1"
+      },
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "a player in a race can start their run",
+      "action": "create",
+      "expect": "allow",
+      "identity": "alice",
+      "new": "race",
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "not in a race that hasn't started",
+      "action": "create",
+      "expect": {
+        "fail": "you can only start a run in a race you're in"
+      },
+      "identity": "alice",
+      "new": {
+        "mode": "race",
+        "roomId": "r2",
+        "raceKey": "r2:aaaaaaaa-0000-4000-8000-000000000001",
+        "status": "playing",
+        "player": "Alice",
+        "seed": 777,
+        "score": 0,
+        "startedAt": "2026-06-01T12:00:00Z"
+      },
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "not with a different seed",
+      "action": "create",
+      "expect": {
+        "fail": "you can only start a run in a race you're in"
+      },
+      "identity": "alice",
+      "new": {
+        "mode": "race",
+        "roomId": "r1",
+        "raceKey": "r1:aaaaaaaa-0000-4000-8000-000000000001",
+        "status": "playing",
+        "player": "Alice",
+        "seed": 778,
+        "score": 0,
+        "startedAt": "2026-06-01T12:00:00Z"
+      },
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "not long after the race started",
+      "action": "create",
+      "expect": {
+        "fail": "you can only start a run in a race you're in"
+      },
+      "identity": "alice",
+      "new": {
+        "mode": "race",
+        "roomId": "r1",
+        "raceKey": "r1:aaaaaaaa-0000-4000-8000-000000000001",
+        "status": "playing",
+        "player": "Alice",
+        "seed": 777,
+        "score": 0,
+        "startedAt": "2026-06-01T12:01:00Z"
+      },
+      "now": "2026-06-01T12:01:00Z",
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "not with someone else's race key",
+      "action": "create",
+      "expect": {
+        "fail": "you can only start a run in a race you're in"
+      },
+      "identity": "alice",
+      "new": {
+        "mode": "race",
+        "roomId": "r1",
+        "raceKey": "r1:bbbbbbbb-0000-4000-8000-000000000002",
+        "status": "playing",
+        "player": "Alice",
+        "seed": 777,
+        "score": 0,
+        "startedAt": "2026-06-01T12:00:00Z"
+      },
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "not in a race you aren't in",
+      "action": "create",
+      "expect": {
+        "fail": "you can only start a run in a race you're in"
+      },
+      "identity": "carol",
+      "new": {
+        "mode": "race",
+        "roomId": "r1",
+        "raceKey": "r1:cccccccc-0000-4000-8000-000000000003",
+        "status": "playing",
+        "player": "Carol",
+        "seed": 777,
+        "score": 0,
+        "startedAt": "2026-06-01T12:00:00Z"
+      },
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "not in a room that doesn't exist",
+      "action": "create",
+      "expect": {
+        "fail": "you can only start a run in a race you're in"
+      },
+      "identity": "alice",
+      "new": {
+        "mode": "race",
+        "roomId": "nope",
+        "raceKey": "nope:aaaaaaaa-0000-4000-8000-000000000001",
+        "status": "playing",
+        "player": "Alice",
+        "seed": 777,
+        "score": 0,
+        "startedAt": "2026-06-01T12:00:00Z"
+      },
+      "newItem": {
+        "tags": [
+          "season-1"
+        ]
+      }
+    },
+    {
+      "name": "a run is finished when its round ends",
+      "action": "update",
+      "expect": "allow",
+      "identity": "alice",
+      "old": "playing",
+      "merge": {
+        "status": "finished",
+        "score": 1230,
+        "finishedAt": "2026-06-01T12:00:00Z"
+      }
+    },
+    {
+      "name": "a run can only be finished once",
+      "action": "update",
+      "expect": {
+        "fail": "a run can only be finished once"
+      },
+      "identity": "alice",
+      "old": {
+        "mode": "arcade",
+        "status": "finished",
+        "player": "Alice",
+        "seed": 12345,
+        "score": 500,
+        "startedAt": "2026-06-01T11:59:00Z",
+        "finishedAt": "2026-06-01T11:59:59Z"
+      },
+      "merge": {
+        "status": "finished",
+        "score": 1230,
+        "finishedAt": "2026-06-01T12:00:00Z"
+      }
+    },
+    {
+      "name": "finishing can't change the seed",
+      "action": "update",
+      "expect": {
+        "fail": "finishing a run can only set"
+      },
+      "identity": "alice",
+      "old": "playing",
+      "merge": {
+        "status": "finished",
+        "score": 1230,
+        "finishedAt": "2026-06-01T12:00:00Z",
+        "seed": 1
+      }
+    },
+    {
+      "name": "finishing is stamped with the server's clock",
+      "action": "update",
+      "expect": {
+        "fail": "to /finishedAt"
+      },
+      "identity": "alice",
+      "old": "playing",
+      "merge": {
+        "status": "finished",
+        "score": 1230,
+        "finishedAt": "2026-06-01T12:05:00Z"
+      }
+    },
+    {
+      "name": "not before the round is over",
+      "action": "update",
+      "expect": {
+        "fail": "must be sent when its 60-second round ends"
+      },
+      "identity": "alice",
+      "old": {
+        "mode": "arcade",
+        "status": "playing",
+        "player": "Alice",
+        "seed": 12345,
+        "score": 0,
+        "startedAt": "2026-06-01T11:59:30Z"
+      },
+      "merge": {
+        "status": "finished",
+        "score": 1230,
+        "finishedAt": "2026-06-01T12:00:00Z"
+      }
+    },
+    {
+      "name": "not long after the round is over",
+      "action": "update",
+      "expect": {
+        "fail": "must be sent when its 60-second round ends"
+      },
+      "identity": "alice",
+      "old": {
+        "mode": "arcade",
+        "status": "playing",
+        "player": "Alice",
+        "seed": 12345,
+        "score": 0,
+        "startedAt": "2026-06-01T11:58:00Z"
+      },
+      "merge": {
+        "status": "finished",
+        "score": 1230,
+        "finishedAt": "2026-06-01T12:00:00Z"
+      }
+    },
+    {
+      "name": "not more points than a round holds",
+      "action": "update",
+      "expect": {
+        "fail": "that score isn't possible"
+      },
+      "identity": "alice",
+      "old": "playing",
+      "merge": {
+        "status": "finished",
+        "score": 6010,
+        "finishedAt": "2026-06-01T12:00:00Z"
+      }
+    },
+    {
+      "name": "points come in tens",
+      "action": "update",
+      "expect": {
+        "fail": "that score isn't possible"
+      },
+      "identity": "alice",
+      "old": "playing",
+      "merge": {
+        "status": "finished",
+        "score": 1235,
+        "finishedAt": "2026-06-01T12:00:00Z"
+      }
+    },
+    {
+      "name": "runs are never deleted",
+      "action": "delete",
+      "expect": "deny",
+      "identity": "alice",
+      "old": "playing"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+// Star Sweep: rooms.
+//
+// A room is a race lobby, owned by the player who hosts it. Other players join
+// through the star-sweep-join flow, which checks the join code and that there's
+// a seat left. These rules decide everything else: what a new room looks like,
+// that only the host can start the race, and that anyone else can leave
+// before it starts.
+
+// Players other than the host write to the room (to leave it): the allow
+// statements below decide who may
+shared update;
+
+// Hosting and deleting a room are left to the token's permissions: anyone
+// signed in can host, and only the host (the room's owner) can delete it
+permissions decide create, delete;
+
+let playerName = identity.displayName ?? identity.name;
+
+function playerIds(room) = map(room.players, p => p.id);
+
+// -----------------------------------------------------------------------------
+// Hosting a room
+// -----------------------------------------------------------------------------
+
+require create "host it yourself":
+  identity != null
+  && new.host == identity.id
+  && new.hostName == playerName
+  && new.players == [{ id: identity.id, name: playerName }]
+  else "you can only host a room as yourself, with yourself as its only player";
+
+require create "a new room":
+  new.status == "open" && new.seed == null && new.startedAt == null
+  else "a room starts open, with no seed and no startedAt";
+
+require create "made now":
+  new.createdAt == now
+  else "write \"$jsonpad-var:now\" to /createdAt";
+
+require create "private rooms have a code":
+  (new.visibility == "private") == (new.joinCode != null)
+  else "a private room needs a join code, and a public one mustn't have one";
+
+// -----------------------------------------------------------------------------
+// Who may change a room
+// -----------------------------------------------------------------------------
+
+allow update "the host starts the race":
+  identity != null
+  && identity.id == old.host
+  && old.status == "open"
+  && new.status == "started"
+  && length(old.players) >= 2
+  && onlyChanged("/status", "/seed", "/startedAt")
+  && isInteger(new.seed)
+  && new.startedAt == now;
+
+allow update "leave before it starts":
+  identity != null
+  && identity.id != old.host
+  && old.status == "open"
+  && identity.id in playerIds(old)
+  && new.players == filter(old.players, p => p.id != identity.id)
+  && onlyChanged("/players");

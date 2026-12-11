@@ -1,0 +1,11 @@
+[
+  { "mode": "allow", "action": "view", "resourceType": "list", "listIds": ["star-sweep-runs", "star-sweep-players", "star-sweep-rooms"] },
+  { "mode": "allow", "action": "view", "resourceType": "item", "listIds": ["star-sweep-runs", "star-sweep-players", "star-sweep-rooms"], "itemIds": ["*"] },
+  { "mode": "allow", "action": "view-with-identity", "resourceType": "item", "listIds": ["star-sweep-rooms"], "itemIds": ["*"] },
+  { "mode": "allow", "action": "create-with-identity", "resourceType": "item", "listIds": ["star-sweep-runs", "star-sweep-rooms"] },
+  { "mode": "allow", "action": "update-with-identity", "resourceType": "item", "listIds": ["star-sweep-runs", "star-sweep-rooms"], "itemIds": ["*"] },
+  { "mode": "allow", "action": "delete-with-identity", "resourceType": "item", "listIds": ["star-sweep-rooms"], "itemIds": ["*"] },
+  { "mode": "allow", "action": "run-with-identity", "resourceType": "flow", "flowIds": ["star-sweep-join"] },
+  { "mode": "allow", "action": "register", "resourceType": "identity", "groups": ["star-sweep"] },
+  { "mode": "allow", "action": "authenticate", "resourceType": "identity", "groups": ["star-sweep"] }
+]

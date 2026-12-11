@@ -1,0 +1,28 @@
+// What's On: reports.
+//
+// One report per person per event. Each report belongs to the person who made
+// it (the token's create-with-identity permission sees to that), and the
+// token can only show people their own. The whats-on-moderation flow counts
+// them, and hides an event after three.
+permissions decide create;
+
+let event = lookup("whats-on-events", new.eventId);
+
+require create "your own key":
+  identity != null && new.key == new.eventId + ":" + identity.id
+  else "a report's key must be the event's id, a colon, and your identity's id";
+
+require create "a real event":
+  event != null
+  else "that event doesn't exist";
+
+require create "not your own":
+  event.identityId != identity.id
+  else "you can't report your own event";
+
+require create "made now":
+  new.createdAt == now
+  else "write \"$jsonpad-var:now\" to /createdAt";
+
+// A report is a report: it can't be changed or taken back
+allow update, delete "reports stay as they were": false;

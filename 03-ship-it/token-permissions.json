@@ -1,0 +1,13 @@
+[
+  { "mode": "allow", "action": "view", "resourceType": "list", "listIds": ["whats-on-events", "whats-on-rsvps", "whats-on-attendance"] },
+  { "mode": "allow", "action": "view", "resourceType": "item", "listIds": ["whats-on-events", "whats-on-attendance"], "itemIds": ["*"] },
+  { "mode": "allow", "action": "create-with-identity", "resourceType": "item", "listIds": ["whats-on-events", "whats-on-reports"] },
+  { "mode": "allow", "action": "view-with-identity", "resourceType": "item", "listIds": ["whats-on-events", "whats-on-rsvps", "whats-on-reports"], "itemIds": ["*"] },
+  { "mode": "allow", "action": "update-with-identity", "resourceType": "item", "listIds": ["whats-on-events"], "itemIds": ["*"] },
+  { "mode": "allow", "action": "delete-with-identity", "resourceType": "item", "listIds": ["whats-on-events"], "itemIds": ["*"] },
+  { "mode": "allow", "action": "run-with-identity", "resourceType": "flow", "flowIds": ["whats-on-rsvp"] },
+  { "mode": "allow", "action": "register", "resourceType": "identity", "groups": ["whats-on"] },
+  { "mode": "allow", "action": "authenticate", "resourceType": "identity", "groups": ["whats-on"] },
+  { "mode": "allow", "action": "reset-password", "resourceType": "identity", "groups": ["whats-on"] },
+  { "mode": "allow", "action": "verify-email", "resourceType": "identity", "groups": ["whats-on"] }
+]

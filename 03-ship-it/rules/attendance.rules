@@ -1,0 +1,7 @@
+// What's On: attendance.
+//
+// How many people are going to each event. The whats-on-rsvp flow keeps the
+// counts right (its writes skip these rules). Editors (the CLI's token) can
+// write them too, to count the RSVPs people made before the flow existed:
+// see scripts/count-rsvps.mjs. Nobody else can change a count.
+allow write "only the RSVP flow, or an editor": "editor" in token.tags;

@@ -1,0 +1,540 @@
+{
+  "$schema": "https://jsonpad.io/schema/rules-tests-v1.json",
+  "defaults": {
+    "now": "2026-06-01T12:00:00Z"
+  },
+  "identities": {
+    "alice": {
+      "id": "aaaaaaaa-0000-4000-8000-000000000001",
+      "name": "alice",
+      "displayName": "Alice"
+    },
+    "bob": {
+      "id": "bbbbbbbb-0000-4000-8000-000000000002",
+      "name": "bob",
+      "displayName": null
+    },
+    "carol": {
+      "id": "cccccccc-0000-4000-8000-000000000003",
+      "name": "carol",
+      "displayName": "Carol"
+    }
+  },
+  "fixtures": {
+    "new": {
+      "name": "Friday race",
+      "host": "aaaaaaaa-0000-4000-8000-000000000001",
+      "hostName": "Alice",
+      "visibility": "public",
+      "joinCode": null,
+      "capacity": 4,
+      "players": [
+        {
+          "id": "aaaaaaaa-0000-4000-8000-000000000001",
+          "name": "Alice"
+        }
+      ],
+      "status": "open",
+      "seed": null,
+      "startedAt": null,
+      "createdAt": "2026-06-01T12:00:00Z"
+    },
+    "two": {
+      "name": "Friday race",
+      "host": "aaaaaaaa-0000-4000-8000-000000000001",
+      "hostName": "Alice",
+      "visibility": "public",
+      "joinCode": null,
+      "capacity": 4,
+      "players": [
+        {
+          "id": "aaaaaaaa-0000-4000-8000-000000000001",
+          "name": "Alice"
+        },
+        {
+          "id": "bbbbbbbb-0000-4000-8000-000000000002",
+          "name": "bob"
+        }
+      ],
+      "status": "open",
+      "seed": null,
+      "startedAt": null,
+      "createdAt": "2026-06-01T11:55:00Z"
+    },
+    "three": {
+      "name": "Friday race",
+      "host": "aaaaaaaa-0000-4000-8000-000000000001",
+      "hostName": "Alice",
+      "visibility": "public",
+      "joinCode": null,
+      "capacity": 4,
+      "players": [
+        {
+          "id": "aaaaaaaa-0000-4000-8000-000000000001",
+          "name": "Alice"
+        },
+        {
+          "id": "bbbbbbbb-0000-4000-8000-000000000002",
+          "name": "bob"
+        },
+        {
+          "id": "cccccccc-0000-4000-8000-000000000003",
+          "name": "Carol"
+        }
+      ],
+      "status": "open",
+      "seed": null,
+      "startedAt": null,
+      "createdAt": "2026-06-01T11:55:00Z"
+    }
+  },
+  "tests": [
+    {
+      "name": "a signed-in player can host a public room",
+      "action": "create",
+      "expect": "allow",
+      "identity": "alice",
+      "new": "new"
+    },
+    {
+      "name": "a private room has a join code",
+      "action": "create",
+      "expect": "allow",
+      "identity": "alice",
+      "new": {
+        "name": "Friday race",
+        "host": "aaaaaaaa-0000-4000-8000-000000000001",
+        "hostName": "Alice",
+        "visibility": "private",
+        "joinCode": "K7Q2ZP",
+        "capacity": 4,
+        "players": [
+          {
+            "id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "name": "Alice"
+          }
+        ],
+        "status": "open",
+        "seed": null,
+        "startedAt": null,
+        "createdAt": "2026-06-01T12:00:00Z"
+      }
+    },
+    {
+      "name": "a private room needs a join code",
+      "action": "create",
+      "expect": {
+        "fail": "a private room needs a join code"
+      },
+      "identity": "alice",
+      "new": {
+        "name": "Friday race",
+        "host": "aaaaaaaa-0000-4000-8000-000000000001",
+        "hostName": "Alice",
+        "visibility": "private",
+        "joinCode": null,
+        "capacity": 4,
+        "players": [
+          {
+            "id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "name": "Alice"
+          }
+        ],
+        "status": "open",
+        "seed": null,
+        "startedAt": null,
+        "createdAt": "2026-06-01T12:00:00Z"
+      }
+    },
+    {
+      "name": "a public room has no join code",
+      "action": "create",
+      "expect": {
+        "fail": "a private room needs a join code"
+      },
+      "identity": "alice",
+      "new": {
+        "name": "Friday race",
+        "host": "aaaaaaaa-0000-4000-8000-000000000001",
+        "hostName": "Alice",
+        "visibility": "public",
+        "joinCode": "K7Q2ZP",
+        "capacity": 4,
+        "players": [
+          {
+            "id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "name": "Alice"
+          }
+        ],
+        "status": "open",
+        "seed": null,
+        "startedAt": null,
+        "createdAt": "2026-06-01T12:00:00Z"
+      }
+    },
+    {
+      "name": "nobody can host without signing in",
+      "action": "create",
+      "expect": {
+        "fail": "you can only host a room as yourself"
+      },
+      "identity": null,
+      "new": "new"
+    },
+    {
+      "name": "a host can't put other players in the room",
+      "action": "create",
+      "expect": {
+        "fail": "you can only host a room as yourself"
+      },
+      "identity": "alice",
+      "new": {
+        "name": "Friday race",
+        "host": "aaaaaaaa-0000-4000-8000-000000000001",
+        "hostName": "Alice",
+        "visibility": "public",
+        "joinCode": null,
+        "capacity": 4,
+        "players": [
+          {
+            "id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "name": "Alice"
+          },
+          {
+            "id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "name": "bob"
+          }
+        ],
+        "status": "open",
+        "seed": null,
+        "startedAt": null,
+        "createdAt": "2026-06-01T12:00:00Z"
+      }
+    },
+    {
+      "name": "a host can't host as someone else",
+      "action": "create",
+      "expect": {
+        "fail": "you can only host a room as yourself"
+      },
+      "identity": "bob",
+      "new": "new"
+    },
+    {
+      "name": "a room can't start started",
+      "action": "create",
+      "expect": {
+        "fail": "a room starts open"
+      },
+      "identity": "alice",
+      "new": {
+        "name": "Friday race",
+        "host": "aaaaaaaa-0000-4000-8000-000000000001",
+        "hostName": "Alice",
+        "visibility": "public",
+        "joinCode": null,
+        "capacity": 4,
+        "players": [
+          {
+            "id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "name": "Alice"
+          }
+        ],
+        "status": "started",
+        "seed": 1,
+        "startedAt": "2026-06-01T12:00:00Z",
+        "createdAt": "2026-06-01T12:00:00Z"
+      }
+    },
+    {
+      "name": "a room can't be backdated",
+      "action": "create",
+      "expect": {
+        "fail": "to /createdAt"
+      },
+      "identity": "alice",
+      "new": {
+        "name": "Friday race",
+        "host": "aaaaaaaa-0000-4000-8000-000000000001",
+        "hostName": "Alice",
+        "visibility": "public",
+        "joinCode": null,
+        "capacity": 4,
+        "players": [
+          {
+            "id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "name": "Alice"
+          }
+        ],
+        "status": "open",
+        "seed": null,
+        "startedAt": null,
+        "createdAt": "2026-06-01T11:00:00Z"
+      }
+    },
+    {
+      "name": "the host can start the race",
+      "action": "update",
+      "expect": "allow",
+      "identity": "alice",
+      "old": "two",
+      "merge": {
+        "status": "started",
+        "seed": 4242,
+        "startedAt": "2026-06-01T12:00:00Z"
+      },
+      "oldItem": {
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "name": "a race needs two players",
+      "action": "update",
+      "expect": "deny",
+      "identity": "alice",
+      "old": {
+        "name": "Friday race",
+        "host": "aaaaaaaa-0000-4000-8000-000000000001",
+        "hostName": "Alice",
+        "visibility": "public",
+        "joinCode": null,
+        "capacity": 4,
+        "players": [
+          {
+            "id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "name": "Alice"
+          }
+        ],
+        "status": "open",
+        "seed": null,
+        "startedAt": null,
+        "createdAt": "2026-06-01T11:55:00Z"
+      },
+      "merge": {
+        "status": "started",
+        "seed": 4242,
+        "startedAt": "2026-06-01T12:00:00Z"
+      },
+      "oldItem": {
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "name": "only the host can start the race",
+      "action": "update",
+      "expect": "deny",
+      "identity": "bob",
+      "old": "two",
+      "merge": {
+        "status": "started",
+        "seed": 4242,
+        "startedAt": "2026-06-01T12:00:00Z"
+      },
+      "oldItem": {
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "name": "starting the race can't rename the room",
+      "action": "update",
+      "expect": "deny",
+      "identity": "alice",
+      "old": "two",
+      "merge": {
+        "status": "started",
+        "seed": 4242,
+        "startedAt": "2026-06-01T12:00:00Z",
+        "name": "Mine now"
+      },
+      "oldItem": {
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "name": "the seed is a whole number",
+      "action": "update",
+      "expect": "deny",
+      "identity": "alice",
+      "old": "two",
+      "merge": {
+        "status": "started",
+        "seed": "lucky",
+        "startedAt": "2026-06-01T12:00:00Z"
+      },
+      "oldItem": {
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "name": "the start is stamped with the server's clock",
+      "action": "update",
+      "expect": "deny",
+      "identity": "alice",
+      "old": "two",
+      "merge": {
+        "status": "started",
+        "seed": 4242,
+        "startedAt": "2026-06-01T11:00:00Z"
+      },
+      "oldItem": {
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "name": "a race can't be started twice",
+      "action": "update",
+      "expect": "deny",
+      "identity": "alice",
+      "old": {
+        "name": "Friday race",
+        "host": "aaaaaaaa-0000-4000-8000-000000000001",
+        "hostName": "Alice",
+        "visibility": "public",
+        "joinCode": null,
+        "capacity": 4,
+        "players": [
+          {
+            "id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "name": "Alice"
+          },
+          {
+            "id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "name": "bob"
+          }
+        ],
+        "status": "started",
+        "seed": 1,
+        "startedAt": "2026-06-01T11:59:00Z",
+        "createdAt": "2026-06-01T11:55:00Z"
+      },
+      "merge": {
+        "status": "started",
+        "seed": 4242,
+        "startedAt": "2026-06-01T12:00:00Z"
+      },
+      "oldItem": {
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "name": "a player can leave",
+      "action": "update",
+      "expect": "allow",
+      "identity": "bob",
+      "old": "two",
+      "oldItem": {
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001"
+      },
+      "patch": [
+        {
+          "op": "test",
+          "path": "/players/1/id",
+          "value": "bbbbbbbb-0000-4000-8000-000000000002"
+        },
+        {
+          "op": "remove",
+          "path": "/players/1"
+        }
+      ]
+    },
+    {
+      "name": "the host can't leave (they delete the room instead)",
+      "action": "update",
+      "expect": "deny",
+      "identity": "alice",
+      "old": "two",
+      "oldItem": {
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001"
+      },
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/players/0"
+        }
+      ]
+    },
+    {
+      "name": "a player can't leave a race that's started",
+      "action": "update",
+      "expect": "deny",
+      "identity": "bob",
+      "old": {
+        "name": "Friday race",
+        "host": "aaaaaaaa-0000-4000-8000-000000000001",
+        "hostName": "Alice",
+        "visibility": "public",
+        "joinCode": null,
+        "capacity": 4,
+        "players": [
+          {
+            "id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "name": "Alice"
+          },
+          {
+            "id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "name": "bob"
+          }
+        ],
+        "status": "started",
+        "seed": 1,
+        "startedAt": "2026-06-01T11:59:00Z",
+        "createdAt": "2026-06-01T11:55:00Z"
+      },
+      "oldItem": {
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001"
+      },
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/players/1"
+        }
+      ]
+    },
+    {
+      "name": "a player can't remove someone else",
+      "action": "update",
+      "expect": "deny",
+      "identity": "bob",
+      "old": "three",
+      "oldItem": {
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001"
+      },
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/players/2"
+        }
+      ]
+    },
+    {
+      "name": "nobody can join by writing to the room",
+      "action": "update",
+      "expect": "deny",
+      "identity": "carol",
+      "old": "two",
+      "oldItem": {
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001"
+      },
+      "patch": [
+        {
+          "op": "add",
+          "path": "/players/-",
+          "value": {
+            "id": "cccccccc-0000-4000-8000-000000000003",
+            "name": "Carol"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the host can delete the room",
+      "action": "delete",
+      "expect": "allow",
+      "identity": "alice",
+      "old": "two",
+      "oldItem": {
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001"
+      }
+    }
+  ]
+}

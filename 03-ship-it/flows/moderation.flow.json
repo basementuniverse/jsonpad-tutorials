@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "name": "whats-on-moderation",
+  "description": "After each new report, count the event's reports. At three, hide the event (an editor can list it again) and tell the webhook, so you get an email.",
+  "entry": {
+    "type": "event",
+    "events": [
+      "item.created"
+    ],
+    "lists": [
+      "whats-on-reports"
+    ]
+  },
+  "helpers": "let threshold = 3;",
+  "nodes": [
+    {
+      "id": "reports",
+      "type": "find-items",
+      "list": "whats-on-reports",
+      "index": "event",
+      "value": "new.eventId",
+      "limit": 25
+    },
+    {
+      "id": "event",
+      "type": "get-item",
+      "list": "whats-on-events",
+      "item": "new.eventId"
+    },
+    {
+      "id": "enough",
+      "type": "condition",
+      "when": "steps.event != null && length(steps.reports) >= threshold && (steps.event.data.status ?? \"listed\") == \"listed\""
+    },
+    {
+      "id": "hide",
+      "type": "update-item",
+      "list": "whats-on-events",
+      "item": "steps.event.id",
+      "merge": "{ status: \"hidden\" }",
+      "ifVersion": "steps.event.version"
+    },
+    {
+      "id": "tell",
+      "type": "emit",
+      "webhooks": [
+        "YOUR-WEBHOOK-ID"
+      ],
+      "payload": "{ kind: \"hidden\", event: { id: steps.event.id, title: steps.event.data.title, slug: steps.event.data.slug }, reports: length(steps.reports), reasons: map(steps.reports, r => r.data.reason) }"
+    }
+  ],
+  "edges": [
+    [
+      "reports",
+      "event"
+    ],
+    [
+      "event",
+      "enough"
+    ],
+    [
+      "enough",
+      "hide",
+      "true"
+    ],
+    [
+      "hide",
+      "tell"
+    ]
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "name": "star-sweep-join",
+  "description": "Join a race room: checks the join code of a private room and that there's a seat left, then adds the player. The rooms list's rules don't let anyone add themselves, so this is the only way in.",
+  "entry": {
+    "type": "endpoint",
+    "method": "POST",
+    "path": "star-sweep-join",
+    "input": {
+      "type": "object",
+      "required": ["roomId"],
+      "properties": {
+        "roomId": { "type": "string", "minLength": 1 },
+        "joinCode": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "helpers": "let playerName = identity.displayName ?? identity.name;",
+  "nodes": [
+    {
+      "id": "signed_in",
+      "type": "require",
+      "when": "identity != null",
+      "status": 401,
+      "message": "sign in to join a race"
+    },
+    {
+      "id": "room",
+      "type": "get-item",
+      "list": "star-sweep-rooms",
+      "item": "input.roomId",
+      "required": true
+    },
+    {
+      "id": "still_open",
+      "type": "require",
+      "when": "steps.room.data.status == \"open\"",
+      "status": 409,
+      "message": "that race has already started"
+    },
+    {
+      "id": "right_code",
+      "type": "require",
+      "when": "steps.room.data.visibility == \"public\" || upper(trim(input.joinCode ?? \"\")) == steps.room.data.joinCode",
+      "status": 403,
+      "message": "that isn't the room's join code"
+    },
+    {
+      "id": "already_in",
+      "type": "condition",
+      "when": "identity.id in map(steps.room.data.players, p => p.id)"
+    },
+    {
+      "id": "has_seat",
+      "type": "require",
+      "when": "length(steps.room.data.players) < steps.room.data.capacity",
+      "status": 409,
+      "message": "that race is full"
+    },
+    {
+      "id": "join",
+      "type": "update-item",
+      "list": "star-sweep-rooms",
+      "item": "steps.room.id",
+      "patch": "[{ op: \"add\", path: \"/players/-\", value: { id: identity.id, name: playerName } }]",
+      "ifVersion": "steps.room.version"
+    },
+    {
+      "id": "out",
+      "type": "respond",
+      "status": 200,
+      "body": "{ roomId: steps.room.id, players: (steps.join ?? steps.room).data.players }"
+    }
+  ],
+  "edges": [
+    ["signed_in", "room"],
+    ["room", "still_open"],
+    ["still_open", "right_code"],
+    ["right_code", "already_in"],
+    ["already_in", "has_seat", "false"],
+    ["has_seat", "join"],
+    ["join", "out"],
+    ["already_in", "out", "true"]
+  ]
+}

@@ -1,0 +1,271 @@
+{
+  "$schema": "https://jsonpad.io/schema/flow-tests-v1.json",
+  "defaults": {
+    "now": "2026-06-01T12:00:00Z"
+  },
+  "identities": {
+    "alice": {
+      "id": "aaaaaaaa-0000-4000-8000-000000000001",
+      "name": "alice",
+      "displayName": "Alice"
+    },
+    "bob": {
+      "id": "bbbbbbbb-0000-4000-8000-000000000002",
+      "name": "bob",
+      "displayName": null
+    },
+    "carol": {
+      "id": "cccccccc-0000-4000-8000-000000000003",
+      "name": "carol",
+      "displayName": "Carol"
+    },
+    "dan": {
+      "id": "dddddddd-0000-4000-8000-000000000004",
+      "name": "dan",
+      "displayName": "Dan"
+    }
+  },
+  "items": {
+    "star-sweep-rooms": {
+      "public": {
+        "data": {
+          "name": "Friday race",
+          "host": "aaaaaaaa-0000-4000-8000-000000000001",
+          "hostName": "Alice",
+          "visibility": "public",
+          "joinCode": null,
+          "capacity": 3,
+          "players": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "name": "Alice"
+            }
+          ],
+          "status": "open",
+          "seed": null,
+          "startedAt": null,
+          "createdAt": "2026-06-01T11:55:00Z"
+        }
+      },
+      "private": {
+        "data": {
+          "name": "Friday race",
+          "host": "aaaaaaaa-0000-4000-8000-000000000001",
+          "hostName": "Alice",
+          "visibility": "private",
+          "joinCode": "K7Q2ZP",
+          "capacity": 3,
+          "players": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "name": "Alice"
+            }
+          ],
+          "status": "open",
+          "seed": null,
+          "startedAt": null,
+          "createdAt": "2026-06-01T11:55:00Z"
+        }
+      },
+      "full": {
+        "data": {
+          "name": "Friday race",
+          "host": "aaaaaaaa-0000-4000-8000-000000000001",
+          "hostName": "Alice",
+          "visibility": "public",
+          "joinCode": null,
+          "capacity": 3,
+          "players": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "name": "Alice"
+            },
+            {
+              "id": "cccccccc-0000-4000-8000-000000000003",
+              "name": "Carol"
+            },
+            {
+              "id": "dddddddd-0000-4000-8000-000000000004",
+              "name": "Dan"
+            }
+          ],
+          "status": "open",
+          "seed": null,
+          "startedAt": null,
+          "createdAt": "2026-06-01T11:55:00Z"
+        }
+      },
+      "started": {
+        "data": {
+          "name": "Friday race",
+          "host": "aaaaaaaa-0000-4000-8000-000000000001",
+          "hostName": "Alice",
+          "visibility": "public",
+          "joinCode": null,
+          "capacity": 3,
+          "players": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "name": "Alice"
+            },
+            {
+              "id": "cccccccc-0000-4000-8000-000000000003",
+              "name": "Carol"
+            }
+          ],
+          "status": "started",
+          "seed": 42,
+          "startedAt": "2026-06-01T11:59:00Z",
+          "createdAt": "2026-06-01T11:55:00Z"
+        }
+      }
+    }
+  },
+  "tests": [
+    {
+      "name": "a player joins a public room",
+      "identity": "bob",
+      "input": {
+        "roomId": "public"
+      },
+      "expect": {
+        "status": 200,
+        "items": {
+          "star-sweep-rooms": {
+            "public": {
+              "players": [
+                {
+                  "id": "aaaaaaaa-0000-4000-8000-000000000001",
+                  "name": "Alice"
+                },
+                {
+                  "id": "bbbbbbbb-0000-4000-8000-000000000002",
+                  "name": "bob"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a player joins a private room with its code",
+      "identity": "carol",
+      "input": {
+        "roomId": "private",
+        "joinCode": " k7q2zp "
+      },
+      "expect": {
+        "status": 200,
+        "items": {
+          "star-sweep-rooms": {
+            "private": {
+              "players": [
+                {
+                  "id": "aaaaaaaa-0000-4000-8000-000000000001",
+                  "name": "Alice"
+                },
+                {
+                  "id": "cccccccc-0000-4000-8000-000000000003",
+                  "name": "Carol"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "not without the code",
+      "identity": "carol",
+      "input": {
+        "roomId": "private"
+      },
+      "expect": {
+        "status": 403,
+        "error": "that isn't the room's join code",
+        "writes": []
+      }
+    },
+    {
+      "name": "not with the wrong code",
+      "identity": "carol",
+      "input": {
+        "roomId": "private",
+        "joinCode": "AAAAAA"
+      },
+      "expect": {
+        "status": 403,
+        "error": "that isn't the room's join code",
+        "writes": []
+      }
+    },
+    {
+      "name": "not when it's full",
+      "identity": "bob",
+      "input": {
+        "roomId": "full"
+      },
+      "expect": {
+        "status": 409,
+        "error": "that race is full",
+        "writes": []
+      }
+    },
+    {
+      "name": "not once the race has started",
+      "identity": "bob",
+      "input": {
+        "roomId": "started"
+      },
+      "expect": {
+        "status": 409,
+        "error": "that race has already started",
+        "writes": []
+      }
+    },
+    {
+      "name": "joining twice does nothing",
+      "identity": "alice",
+      "input": {
+        "roomId": "public"
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "players": [
+            {
+              "id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "name": "Alice"
+            }
+          ]
+        },
+        "writes": []
+      }
+    },
+    {
+      "name": "needs someone signed in",
+      "identity": null,
+      "input": {
+        "roomId": "public"
+      },
+      "expect": {
+        "status": 401,
+        "error": "sign in to join a race"
+      }
+    },
+    {
+      "name": "not a room that doesn't exist",
+      "identity": "bob",
+      "input": {
+        "roomId": "nope"
+      },
+      "expect": {
+        "status": 404,
+        "error": {
+          "code": "NOT_FOUND"
+        }
+      }
+    }
+  ]
+}

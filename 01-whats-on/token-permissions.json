@@ -1,0 +1,84 @@
+[
+  {
+    "mode": "allow",
+    "action": "view",
+    "resourceType": "list",
+    "listIds": [
+      "whats-on-events",
+      "whats-on-rsvps"
+    ]
+  },
+  {
+    "mode": "allow",
+    "action": "view",
+    "resourceType": "item",
+    "listIds": [
+      "whats-on-events",
+      "whats-on-rsvps"
+    ],
+    "itemIds": [
+      "*"
+    ]
+  },
+  {
+    "mode": "allow",
+    "action": "create-with-identity",
+    "resourceType": "item",
+    "listIds": [
+      "whats-on-events",
+      "whats-on-rsvps"
+    ]
+  },
+  {
+    "mode": "allow",
+    "action": "view-with-identity",
+    "resourceType": "item",
+    "listIds": [
+      "whats-on-events",
+      "whats-on-rsvps"
+    ],
+    "itemIds": [
+      "*"
+    ]
+  },
+  {
+    "mode": "allow",
+    "action": "update-with-identity",
+    "resourceType": "item",
+    "listIds": [
+      "whats-on-events",
+      "whats-on-rsvps"
+    ],
+    "itemIds": [
+      "*"
+    ]
+  },
+  {
+    "mode": "allow",
+    "action": "delete-with-identity",
+    "resourceType": "item",
+    "listIds": [
+      "whats-on-events",
+      "whats-on-rsvps"
+    ],
+    "itemIds": [
+      "*"
+    ]
+  },
+  {
+    "mode": "allow",
+    "action": "register",
+    "resourceType": "identity",
+    "groups": [
+      "whats-on"
+    ]
+  },
+  {
+    "mode": "allow",
+    "action": "authenticate",
+    "resourceType": "identity",
+    "groups": [
+      "whats-on"
+    ]
+  }
+]

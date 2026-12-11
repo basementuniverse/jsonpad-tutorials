@@ -1,0 +1,47 @@
+# Test the backend on every pull request, and deploy it when main changes.
+#
+# Needs a repository secret, JSONPAD_TOKEN: the CI token from chapter 2.
+name: JSONPad
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# One deploy at a time, in order
+concurrency:
+  group: jsonpad-${{ github.ref }}
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm install -g @basementuniverse/jsonpad-cli
+
+      # Offline: no token, no requests. Each file's tests are beside it, and a
+      # rules file or flow without tests fails the check. nullglob makes a
+      # loop do nothing when there are no files (no flows yet, say), instead
+      # of running once with the pattern itself
+      - name: Test the write rules and flows
+        run: |
+          shopt -s nullglob
+          for rules in rules/*.rules; do jsonpad rules test "$rules"; done
+          for flow in flows/*.flow.json; do jsonpad flows test "$flow"; done
+
+      # What a sync would change, in the job's log
+      - name: Plan
+        run: jsonpad sync-schema --dry-run
+        env:
+          JSONPAD_TOKEN: ${{ secrets.JSONPAD_TOKEN }}
+
+      - name: Deploy
+        if: github.event_name == 'push'
+        run: jsonpad sync-schema
+        env:
+          JSONPAD_TOKEN: ${{ secrets.JSONPAD_TOKEN }}

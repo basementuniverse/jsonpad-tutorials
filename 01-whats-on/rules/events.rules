@@ -1,0 +1,46 @@
+// What's On: events.
+//
+// The token's permissions decide *who* may write: anyone signed in can post
+// an event, and an identity can only change or delete the events it posted.
+// These rules check *what* gets written, which a JSON schema can't do, because
+// a schema sees one version of an event and knows nothing about who is
+// writing it, when, or what it said before.
+permissions decide write;
+
+// Every event shows who posted it, using the identity's display name, so you
+// can't post without one. The app asks for it when you register, but anyone
+// can register through the API directly, so it's checked here too
+require create "has a display name":
+  identity != null && identity.displayName != null
+  else "set a display name before posting an event";
+
+// Clients write the literal "$jsonpad-var:now", which JSONPad replaces with
+// its own clock before these rules run
+require create "posted now":
+  new.createdAt == now
+  else "write \"$jsonpad-var:now\" to /createdAt";
+
+require update "the basics stay put":
+  unchanged("/createdAt", "/slug")
+  else "an event's address and posting date can't be changed";
+
+// Only checked when the start time is set or changed, so the organiser can
+// still fix a typo in an event that has already happened
+require create, update "in the future":
+  (request.action == "update" && unchanged("/startsAt"))
+    || timestamp(new.startsAt) > now
+  else "an event has to start in the future";
+
+require create, update "ends after it starts":
+  new.endsAt == null || timestamp(new.endsAt) > timestamp(new.startsAt)
+  else "an event has to end after it starts";
+
+// "featured" is a tag that only you can add, from the dashboard (dashboard
+// writes don't go through rules). Organisers can't add it, or take it away
+require create "not featured":
+  "featured" not in newItem.tags
+  else "only the site's editors can feature an event";
+
+require update "featured stays as it was":
+  ("featured" in newItem.tags) == ("featured" in oldItem.tags)
+  else "only the site's editors can feature an event";

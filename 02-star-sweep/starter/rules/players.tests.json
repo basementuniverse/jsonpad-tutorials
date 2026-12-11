@@ -1,0 +1,60 @@
+{
+  "$schema": "https://jsonpad.io/schema/rules-tests-v1.json",
+  "defaults": {
+    "now": "2026-06-01T12:00:00Z"
+  },
+  "identities": {
+    "alice": {
+      "id": "aaaaaaaa-0000-4000-8000-000000000001",
+      "name": "alice",
+      "displayName": "Alice"
+    },
+    "bob": {
+      "id": "bbbbbbbb-0000-4000-8000-000000000002",
+      "name": "bob",
+      "displayName": null
+    },
+    "carol": {
+      "id": "cccccccc-0000-4000-8000-000000000003",
+      "name": "carol",
+      "displayName": "Carol"
+    }
+  },
+  "fixtures": {
+    "p": {
+      "identityId": "aaaaaaaa-0000-4000-8000-000000000001",
+      "name": "Alice",
+      "best": 9999,
+      "bestRunId": "x",
+      "runs": 1,
+      "lastRunId": "x",
+      "updatedAt": "2026-06-01T12:00:00Z"
+    }
+  },
+  "tests": [
+    {
+      "name": "a player can't make themselves a record",
+      "action": "create",
+      "expect": "deny",
+      "identity": "alice",
+      "new": "p"
+    },
+    {
+      "name": "a player can't change their best",
+      "action": "update",
+      "expect": "deny",
+      "identity": "alice",
+      "old": "p",
+      "merge": {
+        "best": 6000
+      }
+    },
+    {
+      "name": "a player can't delete their record",
+      "action": "delete",
+      "expect": "deny",
+      "identity": "alice",
+      "old": "p"
+    }
+  ]
+}

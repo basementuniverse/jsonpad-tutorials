@@ -1,0 +1,4 @@
+# The CLI's and wrangler's local files
+.wrangler/
+node_modules/
+.dev.vars

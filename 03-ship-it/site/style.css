@@ -1,0 +1,274 @@
+:root {
+  --ink: #1d1b26;
+  --muted: #6b6878;
+  --line: #e4e1ea;
+  --paper: #fbfaf7;
+  --accent: #d2462f;
+  --radius: 10px;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+body {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 1rem 3rem;
+  line-height: 1.5;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 1.5rem;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+header h1 a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+button,
+.button {
+  font: inherit;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+button[type='submit'],
+.button {
+  background: var(--ink);
+  color: white;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+}
+
+#toolbar {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+#toolbar input[type='search'] {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  display: block;
+  padding: 1rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+.card:hover {
+  border-color: var(--ink);
+}
+
+.card h3 {
+  margin: 0.4rem 0 0.2rem;
+}
+
+.card p {
+  margin: 0;
+}
+
+.when {
+  font-weight: 600;
+}
+
+.where,
+.muted,
+small {
+  color: var(--muted);
+}
+
+small {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.tag-music { background: #f6d9f0; }
+.tag-food { background: #fde2c8; }
+.tag-arts { background: #dcd8fb; }
+.tag-sport { background: #cdeed8; }
+.tag-community { background: #d4ecf7; }
+.tag-family { background: #fbf1b7; }
+.tag-learning { background: #e6e3dc; }
+
+#featured .card {
+  border-color: var(--accent);
+  margin-bottom: 1.5rem;
+}
+
+.pages {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.event h2 {
+  margin: 0.4rem 0;
+  font-size: 2rem;
+}
+
+.description {
+  margin: 1rem 0;
+  white-space: normal;
+}
+
+#rsvp {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  max-width: 560px;
+}
+
+.stack label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.error {
+  color: var(--accent);
+}
+
+/* Tutorial 3 */
+.message {
+  color: #2f7d4f;
+}
+
+#report {
+  margin-top: 2rem;
+}
+
+#report summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  min-width: 320px;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.3);
+}
+
+footer {
+  margin-top: 3rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Optional: live "just posted" toasts (the addendum) */
+.toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  max-width: 320px;
+  padding: 0.8rem 1rem;
+  background: var(--ink);
+  color: white;
+  border-radius: var(--radius);
+  text-decoration: none;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+  animation: toast-in 0.2s ease-out;
+}
+
+.toast .muted {
+  color: #c9c6d3;
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(1rem);
+    opacity: 0;
+  }
+}

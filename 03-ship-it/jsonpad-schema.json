@@ -1,0 +1,357 @@
+{
+  "$schema": "https://jsonpad.io/schema/sync-v1.json",
+  "scope": "whats-on",
+  "lists": {
+    "whats-on-events": {
+      "name": "What's On: Events",
+      "description": "One item per event. Anyone can read listed ones; signed-in organisers post them, and can only change their own. Moderation can hide them.",
+      "tags": [
+        "whats-on"
+      ],
+      "indexable": true,
+      "realtime": true,
+      "rulesFile": "rules/events.rules",
+      "rulesTestsFile": "rules/events.tests.json",
+      "schema": {
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "description",
+          "category",
+          "startsAt",
+          "venue",
+          "contactEmail",
+          "createdAt"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 80
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "category": {
+            "enum": [
+              "music",
+              "food",
+              "arts",
+              "sport",
+              "community",
+              "family",
+              "learning"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "venue": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "additionalProperties": false
+          },
+          "price": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "contactEmail": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 200
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "capacity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "status": {
+            "enum": [
+              "listed",
+              "hidden"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "indexes": {
+        "slug": {
+          "name": "Slug",
+          "description": "The event's address: /e/<slug>",
+          "pointer": "/slug",
+          "valueType": "string",
+          "alias": true
+        },
+        "starts": {
+          "name": "Starts",
+          "description": "For listing events in date order, and showing upcoming ones",
+          "pointer": "/startsAt",
+          "valueType": "date",
+          "sorting": true,
+          "filtering": true
+        },
+        "category": {
+          "name": "Category",
+          "description": "For showing one category",
+          "pointer": "/category",
+          "valueType": "string",
+          "filtering": true
+        },
+        "title": {
+          "name": "Title",
+          "description": "For searching",
+          "pointer": "/title",
+          "valueType": "string",
+          "searching": true
+        },
+        "description": {
+          "name": "Description",
+          "description": "For searching",
+          "pointer": "/description",
+          "valueType": "string",
+          "searching": true
+        },
+        "contact": {
+          "name": "Contact email",
+          "description": "Hidden from the public: only you (in the dashboard) and the organiser can read it",
+          "pointer": "/contactEmail",
+          "valueType": "string",
+          "guard": true
+        },
+        "status": {
+          "name": "Status",
+          "description": "Public pages only show listed events; moderation hides them",
+          "pointer": "/status",
+          "valueType": "string",
+          "filtering": true
+        }
+      }
+    },
+    "whats-on-rsvps": {
+      "name": "What's On: RSVPs",
+      "description": "One item per person per event, owned by the person who RSVP'd. Only the RSVP flow writes here, so it can keep each event's attendance right.",
+      "tags": [
+        "whats-on"
+      ],
+      "indexable": true,
+      "rulesFile": "rules/rsvps.rules",
+      "rulesTestsFile": "rules/rsvps.tests.json",
+      "schema": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "key",
+          "name",
+          "guests",
+          "createdAt"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "guests": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "indexes": {
+        "key": {
+          "name": "Key",
+          "description": "<event id>:<identity id>, so each person can RSVP to an event once",
+          "pointer": "/key",
+          "valueType": "string",
+          "alias": true
+        },
+        "event": {
+          "name": "Event",
+          "description": "For counting an event's RSVPs",
+          "pointer": "/eventId",
+          "valueType": "string",
+          "filtering": true
+        },
+        "contact": {
+          "name": "Contact",
+          "description": "Hidden from the public",
+          "pointer": "/contact",
+          "valueType": "string",
+          "guard": true
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Hidden from the public",
+          "pointer": "/notes",
+          "valueType": "string",
+          "guard": true
+        }
+      }
+    },
+    "whats-on-attendance": {
+      "name": "What's On: Attendance",
+      "description": "One item per event with RSVPs: how many people are going (each RSVP plus its guests). The RSVP flow keeps it up to date; editors can recount.",
+      "tags": [
+        "whats-on"
+      ],
+      "indexable": true,
+      "realtime": true,
+      "rulesFile": "rules/attendance.rules",
+      "rulesTestsFile": "rules/attendance.tests.json",
+      "schema": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "attendees"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "attendees": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "indexes": {
+        "event": {
+          "name": "Event",
+          "description": "An event's attendance, by the event's id",
+          "pointer": "/eventId",
+          "valueType": "string",
+          "alias": true
+        }
+      }
+    },
+    "whats-on-reports": {
+      "name": "What's On: Reports",
+      "description": "One item per person per event they've reported, owned by them. Three reports hide an event until an editor looks at it.",
+      "tags": [
+        "whats-on"
+      ],
+      "indexable": true,
+      "rulesFile": "rules/reports.rules",
+      "rulesTestsFile": "rules/reports.tests.json",
+      "schema": {
+        "type": "object",
+        "required": [
+          "eventId",
+          "key",
+          "reason",
+          "createdAt"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "enum": [
+              "spam",
+              "offensive",
+              "misleading",
+              "other"
+            ]
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "indexes": {
+        "key": {
+          "name": "Key",
+          "description": "<event id>:<identity id>, so each person can report an event once",
+          "pointer": "/key",
+          "valueType": "string",
+          "alias": true
+        },
+        "event": {
+          "name": "Event",
+          "description": "For counting an event's reports",
+          "pointer": "/eventId",
+          "valueType": "string",
+          "filtering": true
+        }
+      }
+    }
+  },
+  "flows": {
+    "whats-on-rsvp": {
+      "flowFile": "flows/rsvp.flow.json",
+      "flowTestsFile": "flows/rsvp.tests.json"
+    },
+    "whats-on-moderation": {
+      "flowFile": "flows/moderation.flow.json",
+      "flowTestsFile": "flows/moderation.tests.json"
+    }
+  }
+}

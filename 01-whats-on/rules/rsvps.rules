@@ -1,0 +1,30 @@
+// What's On: RSVPs.
+//
+// One RSVP per person per event. Each RSVP belongs to the identity that made
+// it (the token's -with-identity permissions see to that), so only they can
+// change or cancel it. Its key is "<event id>:<identity id>", and the key is
+// an alias, which JSONPad keeps unique: a second RSVP to the same event is
+// refused before it's saved.
+permissions decide write;
+
+let event = lookup("whats-on-events", new.eventId);
+
+require create "your own key":
+  identity != null && new.key == new.eventId + ":" + identity.id
+  else "an RSVP's key must be the event's id, a colon, and your identity's id";
+
+require create "a real event":
+  event != null
+  else "that event doesn't exist";
+
+require create "not too late":
+  timestamp(event.data.startsAt) > now
+  else "that event has already started";
+
+require create "made now":
+  new.createdAt == now
+  else "write \"$jsonpad-var:now\" to /createdAt";
+
+require update "same event":
+  unchanged("/eventId", "/key", "/createdAt")
+  else "an RSVP can't be moved to another event";

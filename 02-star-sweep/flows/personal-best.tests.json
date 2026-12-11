@@ -1,0 +1,239 @@
+{
+  "$schema": "https://jsonpad.io/schema/flow-tests-v1.json",
+  "defaults": {
+    "now": "2026-06-01T12:00:00Z"
+  },
+  "items": {
+    "star-sweep-players": {
+      "aaaaaaaa-0000-4000-8000-000000000001": {
+        "data": {
+          "identityId": "aaaaaaaa-0000-4000-8000-000000000001",
+          "name": "Alice",
+          "best": 800,
+          "bestRunId": "run-old",
+          "runs": 4,
+          "lastRunId": "run-prev",
+          "updatedAt": "2026-05-30T10:00:00Z"
+        }
+      }
+    }
+  },
+  "indexes": {
+    "star-sweep-players": {
+      "identity": "/identityId"
+    }
+  },
+  "tests": [
+    {
+      "name": "a first finished run makes the player's record",
+      "event": {
+        "type": "item.updated",
+        "list": "star-sweep-runs",
+        "itemId": "run-1",
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "item": {
+          "mode": "arcade",
+          "status": "finished",
+          "player": "Alice",
+          "seed": 12345,
+          "score": 500,
+          "startedAt": "2026-06-01T11:59:00Z",
+          "finishedAt": "2026-06-01T12:00:00Z"
+        },
+        "previous": {
+          "mode": "arcade",
+          "status": "playing",
+          "player": "Alice",
+          "seed": 12345,
+          "score": 0,
+          "startedAt": "2026-06-01T11:59:00Z"
+        }
+      },
+      "items": {
+        "star-sweep-players": {
+          "aaaaaaaa-0000-4000-8000-000000000001": null
+        }
+      },
+      "expect": {
+        "writes": [
+          {
+            "node": "create",
+            "op": "create",
+            "list": "star-sweep-players",
+            "data": {
+              "identityId": "aaaaaaaa-0000-4000-8000-000000000001",
+              "name": "Alice",
+              "best": 500,
+              "bestRunId": "run-1",
+              "runs": 1,
+              "lastRunId": "run-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a new best replaces the old one",
+      "event": {
+        "type": "item.updated",
+        "list": "star-sweep-runs",
+        "itemId": "run-1",
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "item": {
+          "mode": "arcade",
+          "status": "finished",
+          "player": "Alice",
+          "seed": 12345,
+          "score": 1200,
+          "startedAt": "2026-06-01T11:59:00Z",
+          "finishedAt": "2026-06-01T12:00:00Z"
+        },
+        "previous": {
+          "mode": "arcade",
+          "status": "playing",
+          "player": "Alice",
+          "seed": 12345,
+          "score": 0,
+          "startedAt": "2026-06-01T11:59:00Z"
+        }
+      },
+      "expect": {
+        "items": {
+          "star-sweep-players": {
+            "aaaaaaaa-0000-4000-8000-000000000001": {
+              "best": 1200,
+              "bestRunId": "run-1",
+              "runs": 5,
+              "lastRunId": "run-1"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a lower score only counts the round",
+      "event": {
+        "type": "item.updated",
+        "list": "star-sweep-runs",
+        "itemId": "run-1",
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "item": {
+          "mode": "arcade",
+          "status": "finished",
+          "player": "Alice",
+          "seed": 12345,
+          "score": 300,
+          "startedAt": "2026-06-01T11:59:00Z",
+          "finishedAt": "2026-06-01T12:00:00Z"
+        },
+        "previous": {
+          "mode": "arcade",
+          "status": "playing",
+          "player": "Alice",
+          "seed": 12345,
+          "score": 0,
+          "startedAt": "2026-06-01T11:59:00Z"
+        }
+      },
+      "expect": {
+        "items": {
+          "star-sweep-players": {
+            "aaaaaaaa-0000-4000-8000-000000000001": {
+              "best": 800,
+              "bestRunId": "run-old",
+              "runs": 5,
+              "lastRunId": "run-1"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "the same run is never counted twice",
+      "event": {
+        "type": "item.updated",
+        "list": "star-sweep-runs",
+        "itemId": "run-prev",
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "item": {
+          "mode": "arcade",
+          "status": "finished",
+          "player": "Alice",
+          "seed": 12345,
+          "score": 1200,
+          "startedAt": "2026-06-01T11:59:00Z",
+          "finishedAt": "2026-06-01T12:00:00Z"
+        },
+        "previous": {
+          "mode": "arcade",
+          "status": "playing",
+          "player": "Alice",
+          "seed": 12345,
+          "score": 0,
+          "startedAt": "2026-06-01T11:59:00Z"
+        }
+      },
+      "expect": {
+        "writes": []
+      }
+    },
+    {
+      "name": "starting a run doesn't start the flow",
+      "event": {
+        "type": "item.updated",
+        "list": "star-sweep-runs",
+        "itemId": "run-1",
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "item": {
+          "mode": "arcade",
+          "status": "playing",
+          "player": "Alice",
+          "seed": 12345,
+          "score": 0,
+          "startedAt": "2026-06-01T11:59:00Z"
+        },
+        "previous": {
+          "mode": "arcade",
+          "status": "playing",
+          "player": "Alice",
+          "seed": 12345,
+          "score": 0,
+          "startedAt": "2026-06-01T11:59:00Z"
+        }
+      },
+      "expect": {
+        "skipped": true
+      }
+    },
+    {
+      "name": "finishing a run again doesn't start the flow",
+      "event": {
+        "type": "item.updated",
+        "list": "star-sweep-runs",
+        "itemId": "run-1",
+        "identityId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "item": {
+          "mode": "arcade",
+          "status": "finished",
+          "player": "Alice",
+          "seed": 12345,
+          "score": 900,
+          "startedAt": "2026-06-01T11:59:00Z",
+          "finishedAt": "2026-06-01T12:00:00Z"
+        },
+        "previous": {
+          "mode": "arcade",
+          "status": "finished",
+          "player": "Alice",
+          "seed": 12345,
+          "score": 0,
+          "startedAt": "2026-06-01T11:59:00Z",
+          "finishedAt": "2026-06-01T12:00:00Z"
+        }
+      },
+      "expect": {
+        "skipped": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# What's On: the server, a Cloudflare Worker. See src/index.js.
+name = "whats-on"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# The site's address, for links in emails (no slash at the end)
+SITE_URL = "https://YOUR-GITHUB-NAME.github.io/whats-on"
+# Where emails about new and hidden events go: you
+ADMIN_EMAIL = "you@example.com"
+
+# Remembers which events have been handled, so a retried delivery doesn't send
+# the same email twice. Create it with:
+#   npx wrangler kv namespace create SEEN
+# and paste the id it gives you here
+[[kv_namespaces]]
+binding = "SEEN"
+id = "PASTE YOUR KV NAMESPACE ID HERE"
+
+# The secrets aren't in this file. Set them with:
+#   npx wrangler secret put JSONPAD_WEBHOOK_SECRET
+#   npx wrangler secret put JSONPAD_IDENTITY_SECRET
+#   npx wrangler secret put RESEND_API_KEY      (optional)

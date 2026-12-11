@@ -1,0 +1,86 @@
+// Star Sweep: runs.
+//
+// A run is one 60-second round. The game creates it, owned by the player,
+// when the round starts, with the server's clock in startedAt. When the round
+// ends, the game finishes it, once, with the score.
+//
+// None of this proves a score is real: the game runs in the player's browser,
+// and anything it sends could be made up. What these rules do is refuse the
+// impossible ones: scores for someone else, rounds that never happened or
+// didn't last a minute, more points than a round can hold, and second
+// attempts at the same run.
+permissions decide create, update;
+
+let season = "season-1";
+let roundLength = 60s;
+let maxScore = 6000; // 120 stars, at most 50 points each
+
+let playerName = identity.displayName ?? identity.name;
+let room = new.mode == "race" ? lookup("star-sweep-rooms", new.roomId) : null;
+
+// -----------------------------------------------------------------------------
+// Starting a run
+// -----------------------------------------------------------------------------
+
+require create "your own run":
+  identity != null && new.player == playerName
+  else "a run's player must be your display name";
+
+require create "a new run":
+  new.status == "playing" && new.score == 0 && !has(new, "/finishedAt")
+  else "a run starts with status \"playing\", a score of 0 and no finishedAt";
+
+require create "started now":
+  new.startedAt == now
+  else "write \"$jsonpad-var:now\" to /startedAt";
+
+require create "this season":
+  newItem.tags == [season]
+  else "tag the run with the current season, \"season-1\"";
+
+require create "arcade runs aren't in a race":
+  new.mode != "arcade" || (!has(new, "/roomId") && !has(new, "/raceKey"))
+  else "an arcade run has no roomId or raceKey";
+
+require create "a race you're in":
+  new.mode != "race" || (
+    room != null
+    && room.data.status == "started"
+    && identity.id in map(room.data.players, p => p.id)
+    && now - timestamp(room.data.startedAt) < 30s
+    && new.seed == room.data.seed
+    && new.raceKey == new.roomId + ":" + identity.id
+  )
+  else "you can only start a run in a race you're in, as it starts, with its seed";
+
+// -----------------------------------------------------------------------------
+// Finishing a run
+// -----------------------------------------------------------------------------
+
+let elapsed = now - timestamp(old.startedAt);
+
+require update "finish once":
+  old.status == "playing" && new.status == "finished"
+  else "a run can only be finished once";
+
+require update "only the result":
+  onlyChanged("/status", "/score", "/finishedAt")
+  else "finishing a run can only set its status, score and finishedAt";
+
+require update "finished now":
+  new.finishedAt == now
+  else "write \"$jsonpad-var:now\" to /finishedAt";
+
+require update "a whole round":
+  elapsed >= roundLength - 1s && elapsed <= roundLength + 30s
+  else "a run's score must be sent when its 60-second round ends";
+
+require update "a possible score":
+  isInteger(new.score) && new.score <= maxScore && new.score % 10 == 0
+  else "that score isn't possible in one round";
+
+// -----------------------------------------------------------------------------
+// Runs are kept
+// -----------------------------------------------------------------------------
+
+allow delete "runs are never deleted": false;

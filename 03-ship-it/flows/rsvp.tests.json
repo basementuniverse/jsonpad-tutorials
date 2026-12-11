@@ -1,0 +1,365 @@
+{
+  "$schema": "https://jsonpad.io/schema/flow-tests-v1.json",
+  "defaults": {
+    "now": "2026-06-01T12:00:00Z"
+  },
+  "identities": {
+    "alice": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "name": "alice",
+      "displayName": "Alice"
+    },
+    "bob": {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "name": "bob",
+      "displayName": "Bob"
+    },
+    "carol": {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "carol",
+      "displayName": "Carol"
+    }
+  },
+  "items": {
+    "whats-on-events": {
+      "e1": {
+        "identityId": "11111111-1111-4111-8111-111111111111",
+        "data": {
+          "slug": "jazz-k3j9x2ab",
+          "title": "Jazz on the Green",
+          "description": "Live jazz.",
+          "category": "music",
+          "startsAt": "2026-07-01T18:00:00Z",
+          "venue": {
+            "name": "Village Green"
+          },
+          "contactEmail": "alice@example.com",
+          "createdAt": "2026-05-01T12:00:00Z",
+          "status": "listed",
+          "capacity": 4
+        }
+      },
+      "e2": {
+        "identityId": "11111111-1111-4111-8111-111111111111",
+        "data": {
+          "slug": "quiz-x1",
+          "title": "Jazz on the Green",
+          "description": "Live jazz.",
+          "category": "music",
+          "startsAt": "2026-07-01T18:00:00Z",
+          "venue": {
+            "name": "Village Green"
+          },
+          "contactEmail": "alice@example.com",
+          "createdAt": "2026-05-01T12:00:00Z",
+          "status": "listed"
+        }
+      },
+      "e3": {
+        "identityId": "11111111-1111-4111-8111-111111111111",
+        "data": {
+          "slug": "jazz-k3j9x2ab",
+          "title": "Jazz on the Green",
+          "description": "Live jazz.",
+          "category": "music",
+          "startsAt": "2026-05-31T18:00:00Z",
+          "venue": {
+            "name": "Village Green"
+          },
+          "contactEmail": "alice@example.com",
+          "createdAt": "2026-05-01T12:00:00Z",
+          "status": "listed"
+        }
+      },
+      "e4": {
+        "identityId": "11111111-1111-4111-8111-111111111111",
+        "data": {
+          "slug": "jazz-k3j9x2ab",
+          "title": "Jazz on the Green",
+          "description": "Live jazz.",
+          "category": "music",
+          "startsAt": "2026-07-01T18:00:00Z",
+          "venue": {
+            "name": "Village Green"
+          },
+          "contactEmail": "alice@example.com",
+          "createdAt": "2026-05-01T12:00:00Z",
+          "status": "hidden"
+        }
+      },
+      "e5": {
+        "identityId": "11111111-1111-4111-8111-111111111111",
+        "data": {
+          "slug": "jazz-k3j9x2ab",
+          "title": "Jazz on the Green",
+          "description": "Live jazz.",
+          "category": "music",
+          "startsAt": "2026-07-01T18:00:00Z",
+          "venue": {
+            "name": "Village Green"
+          },
+          "contactEmail": "alice@example.com",
+          "createdAt": "2026-05-01T12:00:00Z"
+        }
+      }
+    },
+    "whats-on-rsvps": {
+      "e1:22222222-2222-4222-8222-222222222222": {
+        "identityId": "22222222-2222-4222-8222-222222222222",
+        "data": {
+          "eventId": "e1",
+          "key": "e1:22222222-2222-4222-8222-222222222222",
+          "name": "Bob",
+          "guests": 1,
+          "contact": "",
+          "notes": "",
+          "createdAt": "2026-05-20T12:00:00Z"
+        }
+      }
+    },
+    "whats-on-attendance": {
+      "e1": {
+        "data": {
+          "eventId": "e1",
+          "attendees": 3
+        }
+      }
+    }
+  },
+  "tests": [
+    {
+      "name": "someone can RSVP while there's room",
+      "identity": "carol",
+      "input": {
+        "eventId": "e1",
+        "going": true,
+        "name": "Carol",
+        "guests": 0
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "going": true,
+          "attendees": 4,
+          "capacity": 4
+        },
+        "items": {
+          "whats-on-attendance": {
+            "e1": {
+              "attendees": 4
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "but not when there isn't room for their guests",
+      "identity": "carol",
+      "input": {
+        "eventId": "e1",
+        "going": true,
+        "name": "Carol",
+        "guests": 1
+      },
+      "expect": {
+        "status": 409,
+        "error": "sorry, there isn't room for that many: the event is full",
+        "writes": []
+      }
+    },
+    {
+      "name": "someone going can bring another guest if there's room",
+      "identity": "bob",
+      "input": {
+        "eventId": "e1",
+        "going": true,
+        "name": "Bob",
+        "guests": 2
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "attendees": 4
+        },
+        "items": {
+          "whats-on-attendance": {
+            "e1": {
+              "attendees": 4
+            }
+          },
+          "whats-on-rsvps": {
+            "e1:22222222-2222-4222-8222-222222222222": {
+              "guests": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "but not if there isn't",
+      "identity": "bob",
+      "input": {
+        "eventId": "e1",
+        "going": true,
+        "name": "Bob",
+        "guests": 3
+      },
+      "expect": {
+        "status": 409,
+        "error": "sorry, there isn't room for that many: the event is full",
+        "writes": []
+      }
+    },
+    {
+      "name": "cancelling frees their places",
+      "identity": "bob",
+      "input": {
+        "eventId": "e1",
+        "going": false
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "going": false,
+          "attendees": 1
+        },
+        "items": {
+          "whats-on-attendance": {
+            "e1": {
+              "attendees": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "cancelling an RSVP you don't have does nothing",
+      "identity": "carol",
+      "input": {
+        "eventId": "e1",
+        "going": false
+      },
+      "expect": {
+        "status": 200,
+        "writes": []
+      }
+    },
+    {
+      "name": "the first RSVP to an event starts its count",
+      "identity": "carol",
+      "input": {
+        "eventId": "e2",
+        "going": true,
+        "name": "Carol",
+        "guests": 2
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "attendees": 3
+        },
+        "writes": [
+          {
+            "op": "create",
+            "list": "whats-on-rsvps",
+            "data": {
+              "eventId": "e2",
+              "name": "Carol",
+              "guests": 2
+            }
+          },
+          {
+            "op": "create",
+            "list": "whats-on-attendance",
+            "data": {
+              "eventId": "e2",
+              "attendees": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "an event with no status counts as listed",
+      "identity": "carol",
+      "input": {
+        "eventId": "e5",
+        "going": true,
+        "name": "Carol"
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "attendees": 1
+        }
+      }
+    },
+    {
+      "name": "not once the event has started",
+      "identity": "carol",
+      "input": {
+        "eventId": "e3",
+        "going": true,
+        "name": "Carol"
+      },
+      "expect": {
+        "status": 409,
+        "error": "that event has already started"
+      }
+    },
+    {
+      "name": "not for a hidden event",
+      "identity": "carol",
+      "input": {
+        "eventId": "e4",
+        "going": true,
+        "name": "Carol"
+      },
+      "expect": {
+        "status": 404,
+        "error": "that event isn't on the site any more"
+      }
+    },
+    {
+      "name": "not for an event that doesn't exist",
+      "identity": "carol",
+      "input": {
+        "eventId": "nope",
+        "going": true,
+        "name": "Carol"
+      },
+      "expect": {
+        "status": 404,
+        "error": {
+          "code": "NOT_FOUND"
+        }
+      }
+    },
+    {
+      "name": "needs someone signed in",
+      "identity": null,
+      "input": {
+        "eventId": "e1",
+        "going": true,
+        "name": "Carol"
+      },
+      "expect": {
+        "status": 401,
+        "error": "sign in to RSVP"
+      }
+    },
+    {
+      "name": "needs a name",
+      "identity": "carol",
+      "input": {
+        "eventId": "e1",
+        "going": true,
+        "name": "  "
+      },
+      "expect": {
+        "status": 400,
+        "error": "tell the organiser your name"
+      }
+    }
+  ]
+}

@@ -1,0 +1,279 @@
+{
+  "version": 1,
+  "name": "whats-on-rsvp",
+  "description": "Going, changing an RSVP, or cancelling it: the RSVP and the event's attendance change together, or not at all, and only if there's room. Then it tells the webhook, so the organiser gets an email.",
+  "entry": {
+    "type": "endpoint",
+    "method": "POST",
+    "path": "whats-on-rsvp",
+    "input": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "going"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "going": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "guests": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "signed_in",
+      "type": "require",
+      "when": "identity != null",
+      "status": 401,
+      "message": "sign in to RSVP"
+    },
+    {
+      "id": "named",
+      "type": "require",
+      "when": "!input.going || length(trim(input.name ?? \"\")) > 0",
+      "status": 400,
+      "message": "tell the organiser your name"
+    },
+    {
+      "id": "event",
+      "type": "get-item",
+      "list": "whats-on-events",
+      "item": "input.eventId",
+      "required": true
+    },
+    {
+      "id": "listed",
+      "type": "require",
+      "when": "(steps.event.data.status ?? \"listed\") == \"listed\"",
+      "status": 404,
+      "message": "that event isn't on the site any more"
+    },
+    {
+      "id": "not_started",
+      "type": "require",
+      "when": "timestamp(steps.event.data.startsAt) > now",
+      "status": 409,
+      "message": "that event has already started"
+    },
+    {
+      "id": "mine",
+      "type": "get-item",
+      "list": "whats-on-rsvps",
+      "item": "input.eventId + \":\" + identity.id"
+    },
+    {
+      "id": "attendance",
+      "type": "get-item",
+      "list": "whats-on-attendance",
+      "item": "input.eventId"
+    },
+    {
+      "id": "people",
+      "type": "compute",
+      "label": "How many people this RSVP was, and will be: you, plus your guests",
+      "value": "{ before: steps.mine == null ? 0 : 1 + steps.mine.data.guests, after: input.going ? 1 + (input.guests ?? 0) : 0 }"
+    },
+    {
+      "id": "total",
+      "type": "compute",
+      "value": "(steps.attendance == null ? 0 : steps.attendance.data.attendees) - steps.people.before + steps.people.after"
+    },
+    {
+      "id": "room",
+      "type": "require",
+      "when": "steps.event.data.capacity == null || steps.people.after <= steps.people.before || steps.total <= steps.event.data.capacity",
+      "status": 409,
+      "message": "sorry, there isn't room for that many: the event is full"
+    },
+    {
+      "id": "what",
+      "type": "switch",
+      "cases": [
+        {
+          "when": "input.going && steps.mine == null",
+          "port": "going"
+        },
+        {
+          "when": "input.going",
+          "port": "changing"
+        },
+        {
+          "when": "steps.mine != null",
+          "port": "cancelling"
+        }
+      ]
+    },
+    {
+      "id": "create",
+      "type": "create-item",
+      "list": "whats-on-rsvps",
+      "identityId": "identity.id",
+      "data": "{ eventId: input.eventId, key: input.eventId + \":\" + identity.id, name: trim(input.name), guests: input.guests ?? 0, contact: input.contact ?? \"\", notes: input.notes ?? \"\", createdAt: \"$jsonpad-var:now\" }"
+    },
+    {
+      "id": "update",
+      "type": "update-item",
+      "list": "whats-on-rsvps",
+      "item": "steps.mine.id",
+      "merge": "{ name: trim(input.name), guests: input.guests ?? 0, contact: input.contact ?? \"\", notes: input.notes ?? \"\" }"
+    },
+    {
+      "id": "cancel",
+      "type": "delete-item",
+      "list": "whats-on-rsvps",
+      "item": "steps.mine.id"
+    },
+    {
+      "id": "first_count",
+      "type": "condition",
+      "when": "steps.attendance == null"
+    },
+    {
+      "id": "new_count",
+      "type": "create-item",
+      "list": "whats-on-attendance",
+      "data": "{ eventId: input.eventId, attendees: steps.total }"
+    },
+    {
+      "id": "set_count",
+      "type": "update-item",
+      "list": "whats-on-attendance",
+      "item": "steps.attendance.id",
+      "merge": "{ attendees: steps.total }",
+      "ifVersion": "steps.attendance.version"
+    },
+    {
+      "id": "tell",
+      "type": "emit",
+      "label": "So the organiser gets an email (the webhook's id is in your dashboard)",
+      "webhooks": [
+        "YOUR-WEBHOOK-ID"
+      ],
+      "payload": "{ kind: \"rsvp\", change: input.going ? (steps.mine == null ? \"new\" : \"changed\") : \"cancelled\", event: { id: steps.event.id, title: steps.event.data.title, slug: steps.event.data.slug, startsAt: steps.event.data.startsAt, contactEmail: steps.event.data.contactEmail }, name: input.going ? trim(input.name) : steps.mine.data.name, guests: input.going ? (input.guests ?? 0) : 0, attendees: steps.total, capacity: steps.event.data.capacity }"
+    },
+    {
+      "id": "out",
+      "type": "respond",
+      "status": 200,
+      "body": "{ going: input.going, attendees: steps.total, capacity: steps.event.data.capacity }"
+    }
+  ],
+  "edges": [
+    [
+      "signed_in",
+      "named"
+    ],
+    [
+      "named",
+      "event"
+    ],
+    [
+      "event",
+      "listed"
+    ],
+    [
+      "listed",
+      "not_started"
+    ],
+    [
+      "not_started",
+      "mine"
+    ],
+    [
+      "mine",
+      "attendance"
+    ],
+    [
+      "attendance",
+      "people"
+    ],
+    [
+      "people",
+      "total"
+    ],
+    [
+      "total",
+      "room"
+    ],
+    [
+      "room",
+      "what"
+    ],
+    [
+      "what",
+      "create",
+      "going"
+    ],
+    [
+      "what",
+      "update",
+      "changing"
+    ],
+    [
+      "what",
+      "cancel",
+      "cancelling"
+    ],
+    [
+      "what",
+      "out",
+      "default"
+    ],
+    [
+      "create",
+      "first_count"
+    ],
+    [
+      "update",
+      "first_count"
+    ],
+    [
+      "cancel",
+      "first_count"
+    ],
+    [
+      "first_count",
+      "new_count",
+      "true"
+    ],
+    [
+      "first_count",
+      "set_count",
+      "false"
+    ],
+    [
+      "new_count",
+      "tell"
+    ],
+    [
+      "set_count",
+      "tell"
+    ],
+    [
+      "tell",
+      "out"
+    ]
+  ]
+}
